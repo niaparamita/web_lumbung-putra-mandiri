@@ -58,3 +58,4 @@ Isi `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` sesuai MySQL di hosting, lalu `p
 - `app/Models/Setting.php` — daftar field konten yang bisa diubah admin
 - `database/seeders/DatabaseSeeder.php` — data contoh
 - `resources/views/` — tampilan (Blade), `public/css/` — gaya
+# web_lumbung-putra-mandiri
