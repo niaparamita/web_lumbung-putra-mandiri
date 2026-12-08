@@ -10,6 +10,7 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/kurs', 'rates')->name('rates');
     Route::get('/layanan', 'services')->name('services');
     Route::get('/tentang-kami', 'about')->name('about');
+    Route::get('/lokasi', 'location')->name('location');
     Route::get('/kontak', 'contact')->name('contact');
 });
 

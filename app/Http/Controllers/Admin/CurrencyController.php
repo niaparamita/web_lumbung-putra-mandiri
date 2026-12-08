@@ -50,7 +50,8 @@ class CurrencyController extends Controller
         $data = $request->validate([
             'rates' => ['required', 'array'],
             'rates.*.buy_rate' => ['required', 'numeric', 'min:0'],
-            'rates.*.sell_rate' => ['required', 'numeric', 'min:0', 'gte:rates.*.buy_rate'],
+            'rates.*.sell_rate' => ['nullable', 'numeric', 'min:0', 'gte:rates.*.buy_rate'],
+            'rates.*.is_active' => ['sometimes', 'boolean'],
         ], [], [
             'rates.*.buy_rate' => 'kurs beli',
             'rates.*.sell_rate' => 'kurs jual',
@@ -59,6 +60,8 @@ class CurrencyController extends Controller
         foreach ($data['rates'] as $id => $rate) {
             $currency = Currency::find($id);
             if ($currency) {
+                // Kurs jual kosong = sama dengan kurs beli (satu kolom "Kurs" di website)
+                $rate['sell_rate'] = $rate['sell_rate'] ?? $rate['buy_rate'];
                 $currency->fill($rate);
                 $currency->touch(); // simpan + perbarui waktu update walau angka sama
             }
@@ -78,7 +81,7 @@ class CurrencyController extends Controller
             'flag' => ['nullable', 'string', 'max:16'],
             'unit' => ['required', 'integer', 'min:1'],
             'buy_rate' => ['required', 'numeric', 'min:0'],
-            'sell_rate' => ['required', 'numeric', 'min:0', 'gte:buy_rate'],
+            'sell_rate' => ['nullable', 'numeric', 'min:0', 'gte:buy_rate'],
             'description' => ['nullable', 'string', 'max:2000'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ], [], [
@@ -88,6 +91,7 @@ class CurrencyController extends Controller
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
+        $data['sell_rate'] = $data['sell_rate'] ?? $data['buy_rate'];
 
         return $data;
     }

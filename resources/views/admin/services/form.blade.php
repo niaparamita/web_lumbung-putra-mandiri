@@ -1,16 +1,24 @@
 @extends('layouts.admin')
 @section('title', $service->exists ? 'Ubah Layanan' : 'Tambah Layanan')
+@section('eyebrow', 'Layanan')
 
 @section('content')
-<form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="panel form">
+@php($currentIcon = old('icon', $service->icon ?: 'exchange'))
+<form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="panel form" style="max-width:860px">
     @csrf
     @if ($service->exists) @method('PUT') @endif
-    <div class="grid-3">
-        <label>Ikon (emoji) <input name="icon" value="{{ old('icon', $service->icon) }}" placeholder="💱"></label>
-        <label class="span-2">Judul* <input name="title" value="{{ old('title', $service->title) }}" required></label>
-    </div>
-    <label>Ringkasan* (maks. 255 karakter) <input name="summary" maxlength="255" value="{{ old('summary', $service->summary) }}" required></label>
-    <label>Deskripsi lengkap <textarea name="description" rows="6">{{ old('description', $service->description) }}</textarea></label>
+    <label>Judul* <input name="title" value="{{ old('title', $service->title) }}" required @class(['is-invalid' => $errors->has('title')])></label>
+    <fieldset style="border:0;padding:0;margin:0 0 16px">
+        <legend style="font-weight:600">Ikon</legend>
+        <div class="icon-pick">
+            @foreach (\App\Models\Service::ICONS as $key => $label)
+                <label><input type="radio" name="icon" value="{{ $key }}" @checked($currentIcon === $key)><span class="bx"><svg class="ic"><use href="#i-{{ $key }}"/></svg></span>{{ $label }}</label>
+            @endforeach
+        </div>
+    </fieldset>
+    <label>Ringkasan* (maks. 255 karakter) <input name="summary" maxlength="255" value="{{ old('summary', $service->summary) }}" required @class(['is-invalid' => $errors->has('summary')])></label>
+    <label>Deskripsi lengkap <textarea name="description" rows="6">{{ old('description', $service->description) }}</textarea>
+        <small>Pisahkan paragraf dengan baris kosong.</small></label>
     <div class="grid-3">
         <label>Urutan tampil <input type="number" name="sort_order" min="0" value="{{ old('sort_order', $service->sort_order) }}"></label>
     </div>

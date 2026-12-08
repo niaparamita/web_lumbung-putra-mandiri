@@ -1,9 +1,11 @@
-# Website PT. LUMBUNG PUTRA MANDIRI (v1 — Laravel 12)
+# Website PT. LUMBUNG PUTRA MANDIRI (v2 — Laravel 12)
 
 Website company profile money changer berbasis **Laravel 12** (PHP 8.2+).
 
 ## Fitur
-**Publik:** Beranda · Kurs Mata Uang (+ kalkulator estimasi) · Produk/Layanan · Tentang Kami · Kontak (peta Google Maps, tombol WhatsApp).
+**Publik:** Beranda · Kurs Mata Uang (+ pencarian & kalkulator estimasi) · Produk/Layanan · Tentang Kami (+ badge izin BI) · Lokasi (peta, petunjuk arah, jam buka + status buka/tutup WITA) · Kontak (2 nomor WhatsApp).
+
+Tampilan v2: navy + emas dengan gradient (hero, header halaman, tombol, kartu, footer), font Plus Jakarta Sans + Inter (Google Fonts), ikon SVG, responsif desktop/mobile, kontras WCAG AA.
 
 **Admin (`/admin`):**
 - Login admin (dibatasi 5 percobaan/menit)
@@ -14,7 +16,12 @@ Website company profile money changer berbasis **Laravel 12** (PHP 8.2+).
 ## Instal di Laragon (Windows)
 Butuh: Laragon dengan **PHP 8.2+** dan Composer (sudah bawaan Laragon). Ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` aktif (Laragon: menu PHP > Extensions). **Tidak perlu Node/npm** (CSS sudah statis di `public/css`).
 
-1. Ekstrak zip ke folder `www` Laragon, misal `D:\laragon\www\lumbung-putra-mandiri`.
+1. Ambil kode ke folder `www` Laragon, misal `D:\laragon\www\lumbung-putra-mandiri`. Lewat Terminal Laragon:
+   ```bat
+   cd D:\laragon\www
+   git clone https://github.com/<username-github>/web_lumbung-putra-mandiri.git lumbung-putra-mandiri
+   ```
+   (Atau ekstrak zip proyek ke folder tersebut.) File `.env`, folder `vendor/`, dan database tidak ikut di repo, jadi langkah 4 wajib dijalankan setelah clone.
 2. Klik **Start All** di Laragon (Apache + MySQL).
 3. Buat database: buka **HeidiSQL** (tombol Database di Laragon) atau phpMyAdmin, buat database baru `lumbung_putra_mandiri` (collation `utf8mb4_unicode_ci`).
    Atau lewat Terminal Laragon: `mysql -u root -e "CREATE DATABASE lumbung_putra_mandiri CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`
@@ -45,11 +52,21 @@ Bisa, asal tidak dijalankan bersamaan: keduanya memakai port 80 (Apache) dan 330
 Isi `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` sesuai MySQL di hosting, lalu `php artisan migrate --seed`. `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://www.lumbungputramandiri.com`, document root ke folder `public/`, aktifkan HTTPS, lalu
 `php artisan config:cache route:cache view:cache`.
 
-## ⚠️ Data contoh (harus diganti lewat admin)
-- Alamat, telepon, WhatsApp, email, jam operasional, lokasi peta → **fiktif**
-- Angka kurs 12 mata uang → **perkiraan, bukan kurs resmi**
-- Visi & misi → disusun dari profil perusahaan, mohon dikoreksi
-- Logo → sementara teks "LPM"
+## Data di seeder
+**Data asli** (dari pemilik, Desember 2026): alamat Jln. By Pass Ngurah Rai 208 Sanur, WhatsApp 0812-3931-1012 & 0821-4552-8913, jam buka, link Google Maps, izin BI 28/20/KEP.GBI/Dpr/2026, kurs 27/11/2026 USD 18.075 · AUD 11.925 · EUR 19.850 · JPY 112,50.
+
+**Kurs satu angka vs beli/jual:** kurs dari poster hanya satu angka, jadi kurs jual = kurs beli dan website menampilkan satu kolom "Kurs". Jika admin mengisi kurs jual yang berbeda, website otomatis menampilkan dua kolom "Kami beli / Kami jual".
+
+**Belum ada (disembunyikan di website sampai diisi lewat admin > Konten Website):** email, telepon kantor, sejarah, visi, misi.
+
+**8 mata uang lain** (SGD, MYR, SAR, CNY, GBP, HKD, KRW, THB) = data contoh: nonaktif dengan kurs 0, tidak tampil. Isi kurs dan aktifkan di admin bila tersedia.
+
+**Zona waktu:** `APP_TIMEZONE=Asia/Makassar` (WITA, Bali).
+
+⚠️ `php artisan db:seed` menimpa konten & layanan dengan data awal. Jalankan hanya saat instalasi pertama atau bila memang ingin reset.
+
+### Update dari v1 (database sudah ada)
+Tidak ada migrasi baru. Cukup jalankan `php artisan migrate:fresh --seed` (menghapus isi database lalu mengisi ulang) atau `php artisan db:seed` (menimpa konten).
 
 ## Struktur penting
 - `routes/web.php` — semua rute
@@ -57,5 +74,5 @@ Isi `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` sesuai MySQL di hosting, lalu `p
 - `app/Http/Controllers/Admin/*` — admin
 - `app/Models/Setting.php` — daftar field konten yang bisa diubah admin
 - `database/seeders/DatabaseSeeder.php` — data contoh
-- `resources/views/` — tampilan (Blade), `public/css/` — gaya
-# web_lumbung-putra-mandiri
+- `app/Support/BusinessHours.php` — jam buka & status buka/tutup
+- `resources/views/` — tampilan (Blade), `public/css/site.css` & `admin.css` — gaya, `public/images/logo.png` — logo

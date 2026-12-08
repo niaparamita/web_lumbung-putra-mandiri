@@ -7,10 +7,13 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 
 /**
- * SEMUA DATA DI BAWAH ADALAH DATA CONTOH.
- * Ganti alamat, kontak, dan kurs dengan data asli lewat halaman admin.
+ * Data awal website.
+ * - Kontak, alamat, jam buka, izin BI, dan kurs USD/AUD/EUR/JPY = DATA ASLI (dari pemilik, 08/12/2026).
+ * - 8 mata uang lain = DATA CONTOH: disimpan nonaktif dengan kurs 0, tidak tampil di website
+ *   sampai admin mengisi kurs dan mengaktifkannya.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -21,63 +24,84 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Administrator', 'password' => env('ADMIN_PASSWORD', 'GantiPassword123!')]
         );
 
-        // [kode, nama, negara, bendera, unit, beli, jual] — angka contoh, bukan kurs resmi
+        // Kurs dari poster "Update hari ini: Jumat 27/11/2026". Satu angka per mata uang,
+        // jadi kurs beli = kurs jual dan website menampilkan satu kolom "Kurs".
+        $ratesDate = Carbon::create(2026, 11, 27, 8, 30, 0, config('app.timezone'));
+
+        // [kode, nama, negara, unit, kurs, aktif]
         $currencies = [
-            ['USD', 'Dolar Amerika Serikat', 'Amerika Serikat', '🇺🇸', 1, 16450, 16600],
-            ['SGD', 'Dolar Singapura', 'Singapura', '🇸🇬', 1, 12250, 12400],
-            ['EUR', 'Euro', 'Uni Eropa', '🇪🇺', 1, 17800, 18050],
-            ['AUD', 'Dolar Australia', 'Australia', '🇦🇺', 1, 10650, 10850],
-            ['JPY', 'Yen Jepang', 'Jepang', '🇯🇵', 100, 10600, 10850],
-            ['MYR', 'Ringgit Malaysia', 'Malaysia', '🇲🇾', 1, 3700, 3820],
-            ['SAR', 'Riyal Arab Saudi', 'Arab Saudi', '🇸🇦', 1, 4320, 4450],
-            ['CNY', 'Yuan Tiongkok', 'Tiongkok', '🇨🇳', 1, 2240, 2330],
-            ['GBP', 'Pound Sterling', 'Inggris', '🇬🇧', 1, 20750, 21050],
-            ['HKD', 'Dolar Hong Kong', 'Hong Kong', '🇭🇰', 1, 2090, 2150],
-            ['KRW', 'Won Korea Selatan', 'Korea Selatan', '🇰🇷', 1000, 11500, 12100],
-            ['THB', 'Baht Thailand', 'Thailand', '🇹🇭', 1, 455, 480],
+            ['USD', 'Dolar Amerika Serikat', 'Amerika Serikat', 1, 18075, true],
+            ['AUD', 'Dolar Australia', 'Australia', 1, 11925, true],
+            ['EUR', 'Euro', 'Uni Eropa', 1, 19850, true],
+            ['JPY', 'Yen Jepang', 'Jepang', 1, 112.50, true],
+            // Data contoh: nonaktif, kurs belum diisi
+            ['SGD', 'Dolar Singapura', 'Singapura', 1, 0, false],
+            ['MYR', 'Ringgit Malaysia', 'Malaysia', 1, 0, false],
+            ['SAR', 'Riyal Arab Saudi', 'Arab Saudi', 1, 0, false],
+            ['CNY', 'Yuan Tiongkok', 'Tiongkok', 1, 0, false],
+            ['GBP', 'Pound Sterling', 'Inggris', 1, 0, false],
+            ['HKD', 'Dolar Hong Kong', 'Hong Kong', 1, 0, false],
+            ['KRW', 'Won Korea Selatan', 'Korea Selatan', 1000, 0, false],
+            ['THB', 'Baht Thailand', 'Thailand', 1, 0, false],
         ];
-        foreach ($currencies as $i => [$code, $name, $country, $flag, $unit, $buy, $sell]) {
-            Currency::updateOrCreate(['code' => $code], [
-                'name' => $name, 'country' => $country, 'flag' => $flag, 'unit' => $unit,
-                'buy_rate' => $buy, 'sell_rate' => $sell, 'sort_order' => $i + 1, 'is_active' => true,
+        foreach ($currencies as $i => [$code, $name, $country, $unit, $rate, $active]) {
+            $currency = Currency::updateOrCreate(['code' => $code], [
+                'name' => $name, 'country' => $country, 'flag' => null, 'unit' => $unit,
+                'buy_rate' => $rate, 'sell_rate' => $rate, 'sort_order' => $i + 1, 'is_active' => $active,
+                'description' => $active ? null : 'Data contoh. Isi kurs lalu aktifkan bila mata uang ini tersedia.',
             ]);
+            if ($active) {
+                $currency->timestamps = false;
+                $currency->forceFill(['updated_at' => $ratesDate])->save();
+            }
         }
 
+        // Sesuai profil perusahaan (bagian 3. Bidang dan Kegiatan Usaha)
         $services = [
-            ['💱', 'Penukaran Valas ke Rupiah', 'Tukar mata uang asing Anda ke Rupiah dengan kurs kompetitif dan proses cepat.',
-                "Bawa uang kertas asing dalam kondisi baik ke kantor kami. Petugas akan memeriksa keaslian uang, menghitung sesuai kurs beli hari itu, dan menyerahkan Rupiah beserta bukti transaksi.\n\nSiapkan kartu identitas (KTP/paspor) sesuai ketentuan yang berlaku."],
-            ['💵', 'Penukaran Rupiah ke Valas', 'Siapkan mata uang asing untuk perjalanan, ibadah, studi, atau bisnis Anda.',
-                "Kami menyediakan berbagai mata uang asing populer. Untuk jumlah besar atau mata uang tertentu, hubungi kami lebih dulu agar stok dapat disiapkan.\n\nSiapkan kartu identitas (KTP/paspor) sesuai ketentuan yang berlaku."],
-            ['📈', 'Informasi Kurs Harian', 'Pantau kurs beli dan jual terbaru langsung dari website kami.',
-                'Kurs diperbarui oleh tim kami setiap hari kerja. Kurs dapat berubah sewaktu-waktu mengikuti pasar; kurs final adalah kurs saat transaksi di kantor.'],
-            ['🌏', 'Informasi Jenis Mata Uang', 'Daftar mata uang asing yang tersedia beserta negara asalnya.',
-                'Lihat halaman Kurs untuk daftar lengkap mata uang yang kami layani. Ketersediaan stok dapat dikonfirmasi melalui telepon atau WhatsApp.'],
-            ['🤝', 'Konsultasi Penukaran', 'Tanya kebutuhan penukaran Anda: jumlah, jenis mata uang, dan waktu terbaik.',
-                'Tim kami siap membantu menjelaskan prosedur, dokumen yang diperlukan, dan memberi informasi terkait penukaran mata uang, gratis.'],
+            ['exchange', 'Penukaran Valas ke Rupiah', 'Tukar mata uang asing Anda ke Rupiah di kantor kami di Sanur.',
+                "Bawa uang kertas asing Anda ke kantor kami. Petugas akan memeriksa uang, menghitung sesuai kurs hari itu, dan menyerahkan Rupiah kepada Anda.\n\nSiapkan kartu identitas (KTP/paspor) sesuai ketentuan yang berlaku."],
+            ['wallet', 'Penukaran Rupiah ke Valas', 'Siapkan mata uang asing untuk perjalanan, studi, atau kebutuhan bisnis Anda.',
+                "Tukar Rupiah ke mata uang asing yang tersedia. Untuk jumlah besar, hubungi kami lewat WhatsApp lebih dulu agar ketersediaan dapat dipastikan.\n\nSiapkan kartu identitas (KTP/paspor) sesuai ketentuan yang berlaku."],
+            ['trend', 'Informasi Nilai Tukar', 'Cek kurs terbaru langsung di website atau tanyakan lewat WhatsApp.',
+                'Kurs dapat berubah sewaktu-waktu mengikuti pasar. Kurs final adalah kurs pada saat transaksi di kantor.'],
+            ['globe', 'Informasi Jenis Mata Uang', 'Daftar mata uang asing yang kami layani.',
+                'Lihat halaman Kurs untuk daftar mata uang yang tersedia. Ketersediaan stok dapat dikonfirmasi melalui WhatsApp.'],
         ];
+        Service::query()->delete();
         foreach ($services as $i => [$icon, $title, $summary, $desc]) {
-            Service::updateOrCreate(['title' => $title], [
-                'icon' => $icon, 'summary' => $summary, 'description' => $desc,
+            Service::create([
+                'title' => $title, 'icon' => $icon, 'summary' => $summary, 'description' => $desc,
                 'sort_order' => $i + 1, 'is_active' => true,
             ]);
         }
 
         Setting::setMany([
-            'company_name'   => 'PT. LUMBUNG PUTRA MANDIRI',
-            'tagline'        => 'Money Changer Profesional, Aman, dan Terpercaya',
-            'hero_title'     => 'Tukar Valuta Asing dengan Aman dan Kurs Kompetitif',
-            'hero_subtitle'  => 'PT. LUMBUNG PUTRA MANDIRI melayani penukaran mata uang asing ke Rupiah maupun sebaliknya untuk masyarakat, wisatawan, dan pelaku usaha.',
-            'about_short'    => 'PT. LUMBUNG PUTRA MANDIRI merupakan perusahaan yang bergerak di bidang jasa pertukaran mata uang asing atau money changer. Kami menyediakan layanan penukaran mata uang asing ke Rupiah maupun sebaliknya untuk memenuhi kebutuhan masyarakat, wisatawan, serta pelanggan yang membutuhkan transaksi pertukaran mata uang.',
-            'about_long'     => "PT. LUMBUNG PUTRA MANDIRI merupakan perusahaan yang bergerak di bidang jasa pertukaran mata uang asing atau money changer. Perusahaan ini menyediakan layanan penukaran mata uang asing ke Rupiah maupun sebaliknya untuk memenuhi kebutuhan masyarakat, wisatawan, serta pelanggan yang membutuhkan transaksi pertukaran mata uang.\n\nDalam menjalankan usahanya, perusahaan berupaya memberikan pelayanan yang profesional, aman, dan terpercaya, serta memberikan kemudahan bagi pelanggan dalam memperoleh informasi mengenai layanan dan nilai tukar mata uang.",
-            'vision'         => 'Menjadi money changer pilihan masyarakat yang profesional, aman, dan terpercaya.',
-            'mission'        => "Memberikan layanan penukaran mata uang yang cepat dan akurat.\nMenyediakan informasi kurs yang transparan dan mudah diakses.\nMenjaga keamanan dan kenyamanan setiap transaksi pelanggan.\nMemberikan konsultasi yang jujur sesuai kebutuhan pelanggan.",
-            'address'        => "Jl. Contoh Alamat No. 123\nKota Contoh, Provinsi Contoh 12345",
-            'phone'          => '(021) 0000-0000',
-            'whatsapp'       => '6280000000000',
-            'email'          => 'info@lumbungputramandiri.com',
-            'hours'          => "Senin – Jumat: 08.00 – 17.00 WIB\nSabtu: 08.00 – 14.00 WIB\nMinggu & hari libur: Tutup",
-            'maps_embed_url' => 'https://www.google.com/maps?q=Monas+Jakarta&output=embed',
-            'rate_note'      => 'Kurs dapat berubah sewaktu-waktu tanpa pemberitahuan. Kurs final adalah kurs pada saat transaksi di kantor kami. Uang kertas harus dalam kondisi baik.',
+            'company_name'        => 'PT. LUMBUNG PUTRA MANDIRI',
+            'tagline'             => 'Authorized Money Changer',
+            'license_number'      => '28/20/KEP.GBI/Dpr/2026',
+            'license_date'        => '21 Mei 2026',
+            'license_valid_until' => '31 Desember 2027',
+            'hero_title'          => 'Tukar Valuta Asing dengan Aman dan Terpercaya',
+            'hero_subtitle'       => 'PT. LUMBUNG PUTRA MANDIRI melayani penukaran mata uang asing ke Rupiah maupun sebaliknya untuk masyarakat, wisatawan, dan pelanggan di Sanur, Denpasar.',
+            'about_short'         => 'PT. LUMBUNG PUTRA MANDIRI merupakan perusahaan yang bergerak di bidang jasa pertukaran mata uang asing atau money changer. Kami menyediakan layanan penukaran mata uang asing ke Rupiah maupun sebaliknya untuk memenuhi kebutuhan masyarakat, wisatawan, serta pelanggan yang membutuhkan transaksi pertukaran mata uang.',
+            'about_long'          => "PT. LUMBUNG PUTRA MANDIRI merupakan perusahaan yang bergerak di bidang jasa pertukaran mata uang asing atau money changer. Perusahaan ini menyediakan layanan penukaran mata uang asing ke Rupiah maupun sebaliknya untuk memenuhi kebutuhan masyarakat, wisatawan, serta pelanggan yang membutuhkan transaksi pertukaran mata uang.\n\nDalam menjalankan usahanya, perusahaan berupaya memberikan pelayanan yang profesional, aman, dan terpercaya, serta memberikan kemudahan bagi pelanggan dalam memperoleh informasi mengenai layanan dan nilai tukar mata uang.",
+            'history'             => '',
+            'vision'              => '',
+            'mission'             => '',
+            'address'             => "Jln. By Pass Ngurah Rai 208\nSanur, Denpasar, Bali",
+            'whatsapp'            => '6281239311012',
+            'whatsapp_2'          => '6282145528913',
+            'phone'               => '',
+            'email'               => '',
+            'hours_weekday'       => '08:30-16:30',
+            'hours_saturday'      => '08:30-14:00',
+            'hours_sunday'        => '08:30-14:30',
+            'hours_note'          => 'Jam dapat berbeda pada hari libur nasional. Hubungi kami lewat WhatsApp untuk memastikan.',
+            'maps_url'            => 'https://share.google/XLiCcsduilIekN3CW',
+            'maps_embed_url'      => 'https://www.google.com/maps?q='.urlencode('Jl. By Pass Ngurah Rai No.208, Sanur, Denpasar, Bali').'&output=embed',
+            'rate_note'           => 'Kurs dapat berubah sewaktu-waktu. Kurs final adalah kurs pada saat transaksi di kantor kami. Untuk info best rate, hubungi WhatsApp kami.',
         ]);
+        // Bersihkan field lama v1 yang sudah tidak dipakai
+        Setting::whereIn('key', ['hours'])->delete();
     }
 }

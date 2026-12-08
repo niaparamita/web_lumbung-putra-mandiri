@@ -45,7 +45,7 @@ class ServiceController extends Controller
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'icon' => ['nullable', 'string', 'max:16'],
+            'icon' => ['nullable', 'string', 'max:16'],  // nama ikon dari Service::ICONS (emoji lama tetap didukung)
             'summary' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

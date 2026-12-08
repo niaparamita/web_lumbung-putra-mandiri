@@ -1,33 +1,47 @@
 @extends('layouts.app')
 @section('title', 'Kontak')
-@php($s = \App\Models\Setting::allValues())
+@php
+    use App\Models\Setting;
+    $s = Setting::allValues();
+    $waNumbers = Setting::whatsappNumbers();
+    $waText = urlencode('Halo '.($s['company_name'] ?? '').', saya ingin bertanya tentang kurs dan penukaran mata uang.');
+@endphp
 
 @section('content')
-<section class="page-head">
-    <div class="container">
-        <h1>Kontak &amp; Lokasi</h1>
-        <p>Kunjungi kantor kami atau hubungi kami untuk informasi penukaran.</p>
+<section class="phead">
+    <div class="wrap">
+        <p class="crumb"><a href="{{ route('home') }}">Beranda</a> / Kontak</p>
+        <h1>Kontak</h1>
+        <p>Hubungi kami untuk info kurs terbaik dan ketersediaan mata uang.</p>
     </div>
 </section>
 
-<section class="section">
-    <div class="container contact-grid">
-        <div class="card">
-            <div class="contact-item"><span>📍</span><div><h4>Alamat</h4><p>{!! nl2br(e($s['address'] ?? '')) !!}</p></div></div>
-            <div class="contact-item"><span>📞</span><div><h4>Telepon</h4><p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $s['phone'] ?? '') }}">{{ $s['phone'] ?? '' }}</a></p></div></div>
-            @if (!empty($s['whatsapp']))
-                <div class="contact-item"><span>💬</span><div><h4>WhatsApp</h4><p><a href="https://wa.me/{{ $s['whatsapp'] }}" target="_blank" rel="noopener">+{{ $s['whatsapp'] }}</a></p></div></div>
-            @endif
-            <div class="contact-item"><span>✉️</span><div><h4>Email</h4><p><a href="mailto:{{ $s['email'] ?? '' }}">{{ $s['email'] ?? '' }}</a></p></div></div>
-            <div class="contact-item"><span>🕘</span><div><h4>Jam Operasional</h4><p>{!! nl2br(e($s['hours'] ?? '')) !!}</p></div></div>
+<section class="band">
+    <div class="wrap grid2" style="align-items:start">
+        <div style="display:grid;gap:16px">
+            <h2 style="font-size:22px">Telepon &amp; WhatsApp</h2>
+            <div class="wa-list">
+                @foreach ($waNumbers as $wa)
+                    <div class="card card-grad wa-card">
+                        <div><span class="muted small">WhatsApp / Telepon</span><br><b>{{ Setting::formatPhone($wa) }}</b></div>
+                        <div class="acts">
+                            <a class="btn btn-wa" href="https://wa.me/{{ $wa }}?text={{ $waText }}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>Chat</a>
+                            <a class="btn btn-out" href="tel:+{{ $wa }}" aria-label="Telepon {{ Setting::formatPhone($wa) }}"><svg class="ic"><use href="#i-phone"/></svg>Telepon</a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="card" style="padding:8px 28px">
+                @if (filled($s['phone'] ?? null))
+                    <div class="citem"><span class="bx"><svg class="ic"><use href="#i-phone"/></svg></span><div><h4>Telepon kantor</h4><p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $s['phone']) }}">{{ $s['phone'] }}</a></p></div></div>
+                @endif
+                @if (filled($s['email'] ?? null))
+                    <div class="citem"><span class="bx"><svg class="ic"><use href="#i-mail"/></svg></span><div><h4>Email</h4><p><a href="mailto:{{ $s['email'] }}">{{ $s['email'] }}</a></p></div></div>
+                @endif
+                <div class="citem"><span class="bx"><svg class="ic"><use href="#i-pin"/></svg></span><div><h4>Alamat</h4><p>{!! nl2br(e($s['address'] ?? '')) !!}</p><a class="more" href="{{ route('location') }}">Lihat peta &amp; petunjuk arah<svg class="ic"><use href="#i-arrow"/></svg></a></div></div>
+            </div>
         </div>
-        <div class="map">
-            @if (!empty($s['maps_embed_url']))
-                <iframe src="{{ $s['maps_embed_url'] }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Lokasi kantor"></iframe>
-            @else
-                <div class="card muted">Peta belum diatur.</div>
-            @endif
-        </div>
+        @include('partials.hours-card')
     </div>
 </section>
 @endsection

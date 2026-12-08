@@ -1,65 +1,114 @@
-@php($s = \App\Models\Setting::allValues())
+@php
+    use App\Models\Setting;
+    $s = Setting::allValues();
+    $company = $s['company_name'] ?? 'PT. LUMBUNG PUTRA MANDIRI';
+    $waNumbers = Setting::whatsappNumbers();
+    $waMain = $waNumbers[0] ?? null;
+    $waText = urlencode('Halo '.$company.', saya ingin bertanya tentang kurs dan penukaran mata uang.');
+    $nav = [
+        'home' => 'Beranda', 'rates' => 'Kurs Mata Uang', 'services' => 'Layanan',
+        'about' => 'Tentang Kami', 'location' => 'Lokasi', 'contact' => 'Kontak',
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Money Changer Terpercaya') | {{ $s['company_name'] ?? 'PT. Lumbung Putra Mandiri' }}</title>
-    <meta name="description" content="@yield('description', $s['tagline'] ?? '')">
-    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v=2">
+    <title>@yield('title', 'Authorized Money Changer di Sanur, Denpasar') | {{ $company }}</title>
+    <meta name="description" content="@yield('description', ($s['tagline'] ?? '').' — '.($s['hero_subtitle'] ?? ''))">
+    <meta name="theme-color" content="#1F2163">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v=3">
 </head>
 <body>
-<header class="site-header">
-    <div class="container nav">
-        <a href="{{ route('home') }}" class="brand">
-            <span class="brand-mark">LPM</span>
-            <span class="brand-text">
-                <strong>{{ $s['company_name'] ?? 'PT. LUMBUNG PUTRA MANDIRI' }}</strong>
-                <small>Money Changer</small>
-            </span>
-        </a>
-        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Buka menu">
-        <label for="nav-toggle" class="nav-burger"><span></span><span></span><span></span></label>
-        <nav class="nav-links">
-            @foreach ([
-                'home' => 'Beranda', 'rates' => 'Kurs Mata Uang', 'services' => 'Layanan',
-                'about' => 'Tentang Kami', 'contact' => 'Kontak',
-            ] as $route => $label)
-                <a href="{{ route($route) }}" @class(['active' => request()->routeIs($route)])>{{ $label }}</a>
+@include('partials.icons')
+<a class="skip" href="#main">Lewati ke konten</a>
+
+<div class="topbar">
+    <div class="wrap">
+        <span><svg class="ic"><use href="#i-pin"/></svg>{{ str_replace("\n", ', ', $s['address'] ?? '') }}</span>
+        <span class="hide-sm">
+            @foreach ($waNumbers as $wa)
+                <svg class="ic"><use href="#i-wa"/></svg><a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener">{{ Setting::formatPhone($wa) }}</a>
             @endforeach
+        </span>
+    </div>
+</div>
+
+<header class="hd">
+    <div class="wrap nav">
+        <a href="{{ route('home') }}" class="brand">
+            <img src="{{ asset('images/logo.png') }}" alt="Logo {{ $company }}" width="48" height="48">
+            <span><b>{{ $company }}</b><small>{{ $s['tagline'] ?? 'Money Changer' }}</small></span>
+        </a>
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Buka atau tutup menu">
+        <label for="nav-toggle" class="burger" aria-hidden="true">
+            <svg class="ic i-menu"><use href="#i-menu"/></svg><svg class="ic i-close"><use href="#i-close"/></svg>
+        </label>
+        <nav class="links" aria-label="Menu utama">
+            @foreach ($nav as $route => $label)
+                <a href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+            @if ($waMain)
+                <a class="btn btn-wa" href="https://wa.me/{{ $waMain }}?text={{ $waText }}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>Chat WhatsApp</a>
+            @endif
         </nav>
+        @if ($waMain)
+            <a class="btn btn-wa" href="https://wa.me/{{ $waMain }}?text={{ $waText }}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>Chat WhatsApp</a>
+        @endif
     </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
     @yield('content')
 </main>
 
-<footer class="site-footer">
-    <div class="container footer-grid">
-        <div>
-            <h4>{{ $s['company_name'] ?? '' }}</h4>
-            <p>{{ $s['tagline'] ?? '' }}</p>
+<footer class="ft">
+    <div class="wrap">
+        <div class="cols">
+            <div>
+                <a class="brand" href="{{ route('home') }}"><img src="{{ asset('images/logo.png') }}" alt="" width="48" height="48"><span><b>{{ $company }}</b><small>{{ $s['tagline'] ?? '' }}</small></span></a>
+                <p style="margin-top:14px">Jasa penukaran mata uang asing ke Rupiah dan sebaliknya. Profesional, aman, dan terpercaya.</p>
+                @include('partials.license-badge', ['variant' => 'footer'])
+            </div>
+            <div>
+                <h4>Navigasi</h4>
+                <ul>
+                    @foreach ($nav as $route => $label)
+                        <li><a href="{{ route($route) }}">{{ $label }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+            <div>
+                <h4>Kontak</h4>
+                <p>{!! nl2br(e($s['address'] ?? '')) !!}</p>
+                @foreach ($waNumbers as $wa)
+                    <p><a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener">WhatsApp {{ Setting::formatPhone($wa) }}</a></p>
+                @endforeach
+                @if (filled($s['phone'] ?? null))<p>Telp. {{ $s['phone'] }}</p>@endif
+                @if (filled($s['email'] ?? null))<p><a href="mailto:{{ $s['email'] }}">{{ $s['email'] }}</a></p>@endif
+            </div>
+            <div>
+                <h4>Jam Operasional</h4>
+                @foreach (\App\Support\BusinessHours::rows() as $row)
+                    <p>{{ $row['label'] }}: {{ $row['hours'] ?? 'Tutup' }}</p>
+                @endforeach
+            </div>
         </div>
-        <div>
-            <h4>Kontak</h4>
-            <p>{!! nl2br(e($s['address'] ?? '')) !!}</p>
-            <p>Telp: {{ $s['phone'] ?? '' }}<br>Email: {{ $s['email'] ?? '' }}</p>
+        <div class="bb">
+            <span>&copy; {{ date('Y') }} {{ $company }}. Seluruh hak cipta dilindungi.</span>
+            <span>lumbungputramandiri.com</span>
         </div>
-        <div>
-            <h4>Jam Operasional</h4>
-            <p>{!! nl2br(e($s['hours'] ?? '')) !!}</p>
-        </div>
-    </div>
-    <div class="container footer-bottom">
-        &copy; {{ date('Y') }} {{ $s['company_name'] ?? '' }}. Seluruh hak cipta dilindungi.
     </div>
 </footer>
 
-@if (!empty($s['whatsapp']))
-    <a class="wa-float" href="https://wa.me/{{ $s['whatsapp'] }}?text={{ urlencode('Halo, saya ingin bertanya tentang penukaran mata uang.') }}" target="_blank" rel="noopener" aria-label="Chat WhatsApp">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.13c-.24.68-1.42 1.3-1.95 1.34-.5.05-.97.23-3.27-.68-2.77-1.09-4.52-3.92-4.66-4.1-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.27.25-.27.54-.34.72-.34h.52c.17 0 .39-.06.61.46.23.54.77 1.88.84 2.02.07.14.11.3.02.48-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.28-.12.56.16.27.71 1.17 1.52 1.9 1.05.93 1.93 1.22 2.2 1.36.27.14.43.11.59-.07.16-.18.68-.79.86-1.07.18-.27.36-.23.61-.14.25.09 1.59.75 1.86.89.27.14.45.2.52.32.07.11.07.66-.17 1.33Z"/></svg>
-    </a>
+@if ($waMain)
+    <a class="waf" href="https://wa.me/{{ $waMain }}?text={{ $waText }}" target="_blank" rel="noopener" aria-label="Chat WhatsApp"><svg class="ic"><use href="#i-wa"/></svg></a>
 @endif
+@stack('scripts')
 </body>
 </html>

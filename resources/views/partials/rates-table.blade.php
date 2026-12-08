@@ -1,29 +1,33 @@
-<div class="table-wrap">
-    <table class="rates">
-        <thead>
-        <tr>
-            <th>Mata Uang</th>
-            <th class="num">Kami Beli</th>
-            <th class="num">Kami Jual</th>
+{{-- Variabel: $currencies, $showBuySell, $compact (opsional) --}}
+@php use App\Models\Currency; @endphp
+<table @class(['tbl', 'compact' => $compact ?? false]) id="{{ $tableId ?? '' }}">
+    <thead>
+    <tr>
+        <th scope="col">Mata uang</th>
+        @if ($showBuySell)
+            <th scope="col">Kami beli</th>
+            <th scope="col" class="sell">Kami jual</th>
+        @else
+            <th scope="col" class="rate">Kurs (Rp)</th>
+        @endif
+    </tr>
+    </thead>
+    <tbody>
+    @forelse ($currencies as $c)
+        <tr data-search="{{ strtolower($c->code.' '.$c->name.' '.$c->country) }}">
+            <td>
+                <div class="cur">
+                    <span class="flag" aria-hidden="true">{{ $c->badge() }}</span>
+                    <div><b>{{ $c->code }}</b><span class="nm">{{ $c->name }}@if ($c->unit > 1) · per {{ Currency::number($c->unit) }}@endif</span></div>
+                </div>
+            </td>
+            <td class="num">{{ Currency::number($c->buy_rate) }}</td>
+            @if ($showBuySell)
+                <td class="num sell">{{ Currency::number($c->hasSpread() ? $c->sell_rate : $c->buy_rate) }}</td>
+            @endif
         </tr>
-        </thead>
-        <tbody>
-        @forelse ($currencies as $c)
-            <tr>
-                <td>
-                    <span class="flag">{{ $c->flag }}</span>
-                    <strong>{{ $c->code }}</strong>
-                    <span class="muted">{{ $c->name }}@if($c->unit > 1) · per {{ number_format($c->unit, 0, ',', '.') }}@endif</span>
-                </td>
-                <td class="num">{{ \App\Models\Currency::rupiah($c->buy_rate) }}</td>
-                <td class="num">{{ \App\Models\Currency::rupiah($c->sell_rate) }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="3" class="muted">Belum ada data kurs.</td></tr>
-        @endforelse
-        </tbody>
-    </table>
-</div>
-@if ($ratesUpdatedAt)
-    <p class="muted small">Diperbarui: {{ \Carbon\Carbon::parse($ratesUpdatedAt)->timezone(config('app.timezone'))->translatedFormat('l, d F Y H:i') }} WIB</p>
-@endif
+    @empty
+        <tr><td colspan="3" class="muted" style="text-align:center">Belum ada data kurs.</td></tr>
+    @endforelse
+    </tbody>
+</table>
